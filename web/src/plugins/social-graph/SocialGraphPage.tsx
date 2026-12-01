@@ -1,5 +1,16 @@
 import { HEX_COLOR_REGEX } from '@diary/shared';
-import { Check, ChevronLeft, Minus, Pencil, Plus, Unlink, Users, Waypoints, X } from 'lucide-react';
+import {
+  Check,
+  ChevronLeft,
+  Minus,
+  Pencil,
+  Plus,
+  SlidersHorizontal,
+  Unlink,
+  Users,
+  Waypoints,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
@@ -24,13 +35,16 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { notifyError } from '@/lib/notify';
 import { matchNamed } from '@/lib/tokens';
 import { cn } from '@/lib/utils';
 import { GraphCanvas } from './GraphCanvas';
+import { DEFAULT_LAYOUT_OPTIONS, LAYOUT_OPTION_RANGES, type LayoutOptions } from './layout';
 import {
   DEFAULT_STRENGTH,
   GROUP_COLORS,
@@ -139,6 +153,7 @@ export default function SocialGraphPage() {
                 {t('plugins.social-graph.onlyConnected')}
                 <Switch size="sm" checked={onlyConnected} onCheckedChange={setOnlyConnected} />
               </label>
+              <LayoutControls graph={graph} />
             </div>
             <div className="relative h-[55svh] min-h-80 overflow-hidden rounded-xl border bg-card shadow-xs lg:h-[calc(100svh-13rem)]">
               <GraphCanvas
@@ -149,6 +164,7 @@ export default function SocialGraphPage() {
                 onToggle={toggle}
                 onSelectPair={(a, b) => setSelected([a, b])}
                 onClear={() => setSelected([])}
+                options={graph.layoutOptions}
                 ariaLabel={t('plugins.social-graph.graphLabel')}
               />
             </div>
@@ -176,6 +192,61 @@ export default function SocialGraphPage() {
         </div>
       )}
     </PageContainer>
+  );
+}
+
+const LAYOUT_KEYS = Object.keys(DEFAULT_LAYOUT_OPTIONS) as (keyof LayoutOptions)[];
+
+/** One slider per force the layout uses. The graph follows while dragging; release saves. */
+function LayoutControls({ graph }: { graph: SocialGraph }) {
+  const { t } = useTranslation();
+  const options = graph.layoutOptions;
+  const isDefault = LAYOUT_KEYS.every((key) => options[key] === DEFAULT_LAYOUT_OPTIONS[key]);
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs">
+          <SlidersHorizontal className="size-3.5" />
+          {t('plugins.social-graph.layout')}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="flex w-72 flex-col gap-4">
+        {LAYOUT_KEYS.map((key) => {
+          const { min, max } = LAYOUT_OPTION_RANGES[key];
+          const label = t(`plugins.social-graph.layoutOption.${key}`);
+          return (
+            <div key={key} className="flex flex-col gap-2">
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <span className="font-medium">{label}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  ×{options[key].toFixed(1)}
+                </span>
+              </div>
+              <Slider
+                aria-label={label}
+                min={min}
+                max={max}
+                step={0.1}
+                value={[options[key]]}
+                onValueChange={([value]) =>
+                  graph.setLayoutOptions({ ...options, [key]: value }, false)
+                }
+                onValueCommit={([value]) => graph.setLayoutOptions({ ...options, [key]: value })}
+              />
+            </div>
+          );
+        })}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-fit self-end text-muted-foreground"
+          disabled={isDefault}
+          onClick={() => graph.setLayoutOptions(DEFAULT_LAYOUT_OPTIONS)}
+        >
+          {t('settings.resetDefaults')}
+        </Button>
+      </PopoverContent>
+    </Popover>
   );
 }
 

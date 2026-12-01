@@ -62,7 +62,7 @@ import { todayKey } from '@/lib/dates';
 import { isNative } from '@/lib/native';
 import { usePluginNav } from '@/plugins/usePluginNav';
 import { visibleTags } from '@/lib/tags';
-import { fuzzyIncludes, matchWindows, type MatchWindow } from '@/lib/tokens';
+import { fuzzyIncludes, matchWindows, nameIncludes, type MatchWindow } from '@/lib/tokens';
 import { cn } from '@/lib/utils';
 
 type SortOption = 'name' | 'talkingPoints' | 'lastContact';
@@ -405,7 +405,7 @@ export default function PeopleListPage() {
     const matches = new Map<string, PersonSearchMatch>();
     if (!query.trim()) return matches;
     for (const person of people ?? []) {
-      const aliases = person.aliases.filter((alias) => fuzzyIncludes(alias, query));
+      const aliases = person.aliases.filter((alias) => nameIncludes(alias, query));
       const organization = [person.jobTitle, person.company].filter(Boolean).join(' · ');
       const job = organization && fuzzyIncludes(organization, query) ? organization : null;
       const notes = matchWindows(person.notes, query);
@@ -417,7 +417,7 @@ export default function PeopleListPage() {
   const filtered = useMemo(() => {
     const matching = (people ?? []).filter(
       (p) =>
-        (!query || fuzzyIncludes(p.name, query) || searchMatches.has(p.id)) &&
+        (!query || nameIncludes(p.name, query) || searchMatches.has(p.id)) &&
         (tagFilter.length === 0 || p.tags.some((tag) => tagFilter.includes(tag.id))),
     );
     return eventsFirst(sortPeople(matching, sort), today);

@@ -4,7 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { cn } from '@/lib/utils';
-import { seedPosition, tick, type SimLink, type SimNode } from './layout';
+import {
+  prepareLayout,
+  seedPosition,
+  seedPositions,
+  tick,
+  type LayoutOptions,
+  type SimLink,
+  type SimNode,
+} from './layout';
 
 export interface GraphPerson {
   id: string;
@@ -86,6 +94,7 @@ export function GraphCanvas({
   onToggle,
   onSelectPair,
   onClear,
+  options,
   className,
   ariaLabel,
 }: {
@@ -97,6 +106,8 @@ export function GraphCanvas({
   onToggle?: (id: string) => void;
   onSelectPair?: (a: string, b: string) => void;
   onClear?: () => void;
+  /** The strength of each force; the defaults when omitted. */
+  options?: LayoutOptions;
   className?: string;
   ariaLabel: string;
 }) {
@@ -163,7 +174,18 @@ export function GraphCanvas({
   }, [interactive]);
 
   const simLinks = useMemo(() => links.map(({ a, b, strength }) => ({ a, b, strength })), [links]);
-  const groupMembers = useMemo(() => groups.map((group) => group.members), [groups]);
+  const meId = people.find((person) => person.me)?.id;
+  const layout = useMemo(
+    () =>
+      prepareLayout(
+        people.map((person) => person.id),
+        simLinks,
+        groups.map((group) => group.members),
+        meId,
+        options,
+      ),
+    [people, simLinks, groups, meId, options],
+  );
 
   /* Keep each person's position across data changes, so connecting two people nudges the picture
      rather than reshuffling it. A newcomer starts beside someone they're linked to, if anyone. */
@@ -171,10 +193,20 @@ export function GraphCanvas({
     const previous = positions.current;
     const next = new Map<string, SimNode>();
     const firstLayout = previous.size === 0;
+    const seeds = firstLayout
+      ? seedPositions(
+          people.map((person) => person.id),
+          layout,
+        )
+      : null;
     people.forEach((person, index) => {
       const known = previous.get(person.id);
       if (known) return next.set(person.id, known);
-      const partner = simLinks.find((link) => link.a === person.id || link.b === person.id);
+      const seeded = seeds?.get(person.id);
+      if (seeded) return next.set(person.id, { id: person.id, ...seeded, vx: 0, vy: 0 });
+      // Not "you": the centre never moves, so it starts where the clusters already ring.
+      const partner =
+        !person.me && simLinks.find((link) => link.a === person.id || link.b === person.id);
       const anchor = partner && previous.get(partner.a === person.id ? partner.b : partner.a);
       const seed = seedPosition(index);
       next.set(person.id, {
@@ -189,12 +221,12 @@ export function GraphCanvas({
     const list = [...next.values()];
     if (firstLayout) {
       for (let i = 0; i < PRESETTLE_TICKS; i++) {
-        tick(list, simLinks, groupMembers, alpha.current);
+        tick(list, layout, alpha.current);
         alpha.current *= ALPHA_DECAY;
       }
     }
     return list;
-    // simLinks/groupMembers deliberately not deps: they only seed newcomers and the pre-settle.
+    // simLinks/layout deliberately not deps: they only seed newcomers and the pre-settle.
   }, [people]);
 
   /* Each animation frame writes positions straight onto the elements instead of re-rendering.
@@ -233,7 +265,7 @@ export function GraphCanvas({
     if (reduced) {
       // No animation: settle in one go and draw the result.
       for (let i = 0; i < 300 && alpha.current > ALPHA_MIN; i++) {
-        tick(nodes, simLinks, groupMembers, alpha.current);
+        tick(nodes, layout, alpha.current);
         alpha.current *= ALPHA_DECAY;
       }
       setFrame((f) => f + 1);
@@ -242,7 +274,7 @@ export function GraphCanvas({
     }
     let raf = 0;
     const loop = () => {
-      tick(nodes, simLinks, groupMembers, alpha.current);
+      tick(nodes, layout, alpha.current);
       alpha.current *= ALPHA_DECAY;
       paint();
       raf = alpha.current > ALPHA_MIN || drag.current ? requestAnimationFrame(loop) : 0;
@@ -253,7 +285,7 @@ export function GraphCanvas({
       if (!raf) raf = requestAnimationFrame(loop);
     };
     return () => cancelAnimationFrame(raf);
-  }, [nodes, simLinks, groupMembers, reduced]);
+  }, [nodes, layout, reduced]);
 
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const degree = new Map<string, number>();
@@ -392,6 +424,8 @@ export function GraphCanvas({
             if (!p || !q) return null;
             const lit = selected.has(link.a) || selected.has(link.b);
             const faded = selected.size > 0 && !lit;
+            // You know nearly everyone: drawn at full weight, your links blur every gap.
+            const mine = link.a === meId || link.b === meId;
             return (
               <g key={`${link.a}:${link.b}`} data-link={`${link.a}:${link.b}`}>
                 <line
@@ -404,7 +438,13 @@ export function GraphCanvas({
                     lit ? 'stroke-primary' : 'stroke-muted-foreground',
                   )}
                   strokeOpacity={
-                    faded ? 0.08 : lit ? 0.55 + link.strength * 0.09 : 0.14 + link.strength * 0.09
+                    faded
+                      ? 0.08
+                      : lit
+                        ? 0.55 + link.strength * 0.09
+                        : mine
+                          ? 0.05 + link.strength * 0.03
+                          : 0.14 + link.strength * 0.09
                   }
                   strokeWidth={0.75 + link.strength * 0.6}
                   strokeLinecap="round"

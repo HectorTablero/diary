@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
    at 16px the visible dot is well under the 24px minimum a finger needs. */
 function Slider({
   className,
+  'aria-label': label,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root> & { 'aria-label': string }) {
   return (
@@ -27,7 +28,12 @@ function Slider({
       <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-muted">
         <SliderPrimitive.Range className="absolute h-full bg-primary" />
       </SliderPrimitive.Track>
-      <SliderPrimitive.Thumb className="relative block size-4 rounded-full border border-primary/40 bg-background shadow-xs transition-colors after:absolute after:-inset-2 hover:border-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none" />
+      {/* The name goes on the thumb: it is what carries role="slider", so a label on the Root
+          would leave screen readers announcing an unnamed slider. */}
+      <SliderPrimitive.Thumb
+        aria-label={label}
+        className="relative block size-4 rounded-full border border-primary/40 bg-background shadow-xs transition-colors after:absolute after:-inset-2 hover:border-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      />
     </SliderPrimitive.Root>
   );
 }

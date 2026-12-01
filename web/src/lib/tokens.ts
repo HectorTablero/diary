@@ -1,3 +1,5 @@
+import { romanize } from './romanize';
+
 export interface TokenSegment {
   text: string;
   kind: 'text' | 'person' | 'tag';
@@ -20,8 +22,18 @@ export const fuzzyIncludes = (haystack: string, needle: string) =>
 export const fuzzyEquals = (a: string, b: string) => normalize(a) === normalize(b);
 
 /**
+ * `fuzzyIncludes` for names, which also matches a Chinese or Japanese name by its romanization —
+ * "zhang wei" or "zhangwei" find 张伟. Spaces are ignored on that side only, since pinyin has none.
+ */
+export function nameIncludes(name: string, query: string): boolean {
+  if (fuzzyIncludes(name, query)) return true;
+  const latin = romanize(name);
+  return latin !== '' && latin.includes(normalize(query).replace(/\s+/g, ''));
+}
+
+/**
  * Autocomplete matching for anything with a name and nicknames: everything whose name or an alias
- * contains `query`, in the order given (callers pass people most-likely-first).
+ * contains `query` (or, romanized, does — see nameIncludes), in the order given (callers pass people most-likely-first).
  *
  * `alias` is set when only a nickname matched, so the row can say why "Carmen" answered "@Mum".
  */
@@ -30,8 +42,8 @@ export function matchNamed<T extends { name: string; aliases?: string[] }>(
   query: string,
 ): { match: T; alias?: string }[] {
   return items.flatMap((item) => {
-    if (fuzzyIncludes(item.name, query)) return [{ match: item }];
-    const alias = item.aliases?.find((a) => fuzzyIncludes(a, query));
+    if (nameIncludes(item.name, query)) return [{ match: item }];
+    const alias = item.aliases?.find((a) => nameIncludes(a, query));
     return alias === undefined ? [] : [{ match: item, alias }];
   });
 }

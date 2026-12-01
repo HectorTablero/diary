@@ -46,6 +46,15 @@
   "recordLink": "Connection ({{strength}})",
   "recordGroup": "Group: {{name}}",
   "you": "You",
+  "youAliases": "Me, I, Myself",
+  "layout": "Layout",
+  "layoutOption": {
+    "spacing": "Spacing",
+    "links": "Connection pull",
+    "groups": "Group tightness",
+    "separation": "Space between clusters",
+    "clearing": "Space around you"
+  },
   "showMe": "Show me",
   "zoomIn": "Zoom in",
   "zoomOut": "Zoom out",

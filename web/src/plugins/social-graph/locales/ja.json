@@ -43,6 +43,15 @@
   "recordLink": "つながり（{{strength}}）",
   "recordGroup": "グループ：{{name}}",
   "you": "あなた",
+  "youAliases": "私, わたし, 自分, 僕, 俺",
+  "layout": "レイアウト",
+  "layoutOption": {
+    "spacing": "間隔",
+    "links": "つながりの引力",
+    "groups": "グループのまとまり",
+    "separation": "輪どうしの間隔",
+    "clearing": "自分の周りの余白"
+  },
   "showMe": "自分を表示",
   "zoomIn": "拡大",
   "zoomOut": "縮小",

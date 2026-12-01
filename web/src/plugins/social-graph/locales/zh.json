@@ -43,6 +43,15 @@
   "recordLink": "关联（{{strength}}）",
   "recordGroup": "群组：{{name}}",
   "you": "你",
+  "youAliases": "我, 自己, 本人",
+  "layout": "布局",
+  "layoutOption": {
+    "spacing": "间距",
+    "links": "关联的拉力",
+    "groups": "群组的紧密度",
+    "separation": "圈子之间的距离",
+    "clearing": "你周围的留白"
+  },
   "showMe": "显示我",
   "zoomIn": "放大",
   "zoomOut": "缩小",

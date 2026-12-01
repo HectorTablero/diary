@@ -12,6 +12,7 @@ import {
 } from '@/db/pluginRecords';
 import { onSyncApplied } from '@/db/sync';
 import { getPluginSettings, savePluginSettings } from '../enabled';
+import { DEFAULT_LAYOUT_OPTIONS, parseLayoutOptions, type LayoutOptions } from './layout';
 import {
   groupData,
   linkData,
@@ -34,6 +35,10 @@ export interface SocialGraph {
   /** Whether "you" are drawn in the graph. Synced, like the plugin's other settings. */
   showMe: boolean;
   setShowMe: (value: boolean) => void;
+  /** How the graph is laid out: the strength of each force. Synced, like `showMe`. */
+  layoutOptions: LayoutOptions;
+  /** Applies at once; saves only with `save`, so a slider can preview on every step and save on release. */
+  setLayoutOptions: (value: LayoutOptions, save?: boolean) => void;
   /** Includes links and memberships involving "you", whatever `showMe` says — hiding is a
       display choice, and must never make a group edit drop you from it. */
   links: Link[];
@@ -68,6 +73,7 @@ export function useSocialGraph(): SocialGraph {
   const { data: people, isLoading: peopleLoading } = usePeople();
   const [raw, setRaw] = useState<ReturnType<typeof parseGraph> | null>(null);
   const [showMe, setShowMeState] = useState(true);
+  const [layoutOptions, setLayoutOptionsState] = useState(DEFAULT_LAYOUT_OPTIONS);
 
   const load = useCallback(async () => {
     const [rows, settings] = await Promise.all([
@@ -76,11 +82,21 @@ export function useSocialGraph(): SocialGraph {
     ]);
     setRaw(parseGraph(rows));
     setShowMeState(settings.showMe !== false);
+    // The same object when nothing changed, or every sync would reshuffle the graph.
+    const options = parseLayoutOptions(settings.layout);
+    setLayoutOptionsState((prev) =>
+      JSON.stringify(prev) === JSON.stringify(options) ? prev : options,
+    );
   }, []);
 
   const setShowMe = useCallback((value: boolean) => {
     setShowMeState(value);
     void savePluginSettings(PLUGIN_ID, { showMe: value });
+  }, []);
+
+  const setLayoutOptions = useCallback((value: LayoutOptions, save = true) => {
+    setLayoutOptionsState(value);
+    if (save) void savePluginSettings(PLUGIN_ID, { layout: value });
   }, []);
 
   useEffect(() => {
@@ -121,7 +137,18 @@ export function useSocialGraph(): SocialGraph {
   const everyone = useMemo(
     () => [
       ...(showMe
-        ? [{ id: ME_ID, name: t('plugins.social-graph.you'), aliases: [], me: true }]
+        ? [
+            {
+              id: ME_ID,
+              name: t('plugins.social-graph.you'),
+              // "Me", "I"… — so searching for yourself the way you'd say it finds you.
+              aliases: t('plugins.social-graph.youAliases')
+                .split(/[,，、]/)
+                .map((alias) => alias.trim())
+                .filter(Boolean),
+              me: true,
+            },
+          ]
         : []),
       ...(people ?? []).map(({ id, name, aliases }) => ({ id, name, aliases })),
     ],
@@ -228,6 +255,8 @@ export function useSocialGraph(): SocialGraph {
     nameOf,
     showMe,
     setShowMe,
+    layoutOptions,
+    setLayoutOptions,
     links,
     groups,
     everyone,

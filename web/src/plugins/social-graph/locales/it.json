@@ -46,6 +46,15 @@
   "recordLink": "Collegamento ({{strength}})",
   "recordGroup": "Gruppo: {{name}}",
   "you": "Tu",
+  "youAliases": "Io, Me, Mi, Me stesso",
+  "layout": "Disposizione",
+  "layoutOption": {
+    "spacing": "Spaziatura",
+    "links": "Attrazione dei collegamenti",
+    "groups": "Coesione dei gruppi",
+    "separation": "Spazio tra le cerchie",
+    "clearing": "Spazio intorno a te"
+  },
   "showMe": "Mostrami",
   "zoomIn": "Ingrandisci",
   "zoomOut": "Riduci",
