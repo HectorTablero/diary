@@ -132,6 +132,49 @@ describe('POST /plugin-records', () => {
     expect(await res.json()).toEqual({ error: 'pluginRecord.duplicate_config' });
   });
 
+  it('folds an upserted day row into the one another device already created', async () => {
+    // Two devices recording the same day before either pulled: one row, not two.
+    PluginRecord.findOneAndUpdate.mockReturnValue(query(leanRecord({ data: { run: 1 } })));
+
+    const res = await postJson(app, '/plugin-records', {
+      id: oid('mine'),
+      pluginId: 'habits',
+      dateKey: '2026-08-01',
+      data: { run: 1 },
+      upsert: true,
+    });
+
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { id: string }).id).toBe(RECORD_ID);
+    expect(PluginRecord.findOneAndUpdate).toHaveBeenCalledWith(
+      {
+        userId: USER_ID,
+        pluginId: 'habits',
+        scope: 'record',
+        dateKey: '2026-08-01',
+        _id: { $ne: objectId('mine') },
+      },
+      { $set: { data: { run: 1 } } },
+      { returnDocument: 'after' },
+    );
+    expect(PluginRecord.create).not.toHaveBeenCalled();
+  });
+
+  it('creates an upserted day row normally when the day has none yet', async () => {
+    PluginRecord.findOneAndUpdate.mockReturnValue(query(null));
+    PluginRecord.create.mockResolvedValue([doc(leanRecord())]);
+
+    const res = await postJson(app, '/plugin-records', {
+      id: RECORD_ID,
+      pluginId: 'habits',
+      dateKey: '2026-08-01',
+      data: { water: true },
+      upsert: true,
+    });
+
+    expect(res.status).toBe(201);
+  });
+
   it('retracts the tombstone when an id is created again', async () => {
     PluginRecord.create.mockResolvedValue([doc(leanRecord())]);
 

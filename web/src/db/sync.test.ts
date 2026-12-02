@@ -263,6 +263,26 @@ describe('pull: plugin records', () => {
     expect(await db.outbox.count()).toBe(0);
   });
 
+  it('re-keys an upserted day row onto the row another device already created', async () => {
+    // Two devices recorded the same day offline; the server merged ours into theirs (pr9).
+    await db.pluginRecords.put(pluginRecordDto('pr4', { data: { values: { run: 2 } } }));
+    await db.outbox.add({
+      method: 'POST',
+      path: '/plugin-records',
+      body: { id: 'pr4', pluginId: 'habits', data: { values: { run: 1 } }, upsert: true },
+    });
+    apiCall.mockResolvedValueOnce(pluginRecordDto('pr9'));
+    apiGet.mockResolvedValue(syncResponse({}));
+
+    await syncNow();
+
+    expect(await db.pluginRecords.get('pr4')).toBeUndefined();
+    expect((await db.pluginRecords.get('pr9'))?.data).toEqual({ values: { run: 2 } });
+    // The newest local state follows it up, under the server's id.
+    expect(apiCall).toHaveBeenCalledWith('/plugin-records/pr9', expect.anything());
+    expect(await db.outbox.count()).toBe(0);
+  });
+
   it('does NOT sweep plugin records when the server never mentioned them', async () => {
     /* A staggered deploy: a client that knows about plugin records talking to a server that does
        not. `res.pluginRecords` is undefined, which must NOT be read as "the account owns none" —

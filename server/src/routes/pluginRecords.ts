@@ -1,4 +1,9 @@
-import { OBJECT_ID_REGEX, pluginRecordCreateSchema, pluginRecordUpdateSchema } from '@diary/shared';
+import {
+  OBJECT_ID_REGEX,
+  pluginRecordCreateSchema,
+  pluginRecordUpdateSchema,
+  UNDATED_KEY,
+} from '@diary/shared';
 import { Hono } from 'hono';
 import { Types } from 'mongoose';
 import { badRequest, conflict, isDuplicateKey, notFound } from '../errors';
@@ -25,6 +30,25 @@ export const pluginRecordsRouter = new Hono<AppEnv>()
   .post('/', jsonValidator(pluginRecordCreateSchema), async (c) => {
     const userId = c.get('userId');
     const input = c.req.valid('json');
+
+    /* A day row another device already created: take this write into that row (last writer wins,
+       as a PATCH would) and hand back its id, so the client re-keys its local copy onto it. */
+    if (input.upsert && input.scope === 'record' && input.dateKey !== UNDATED_KEY) {
+      // ponytail: find-then-create, so two creates landing in the same instant can still both
+      // insert. A unique index can't express "one per day" for only some plugins.
+      const existing = await PluginRecord.findOneAndUpdate(
+        {
+          userId,
+          pluginId: input.pluginId,
+          scope: 'record',
+          dateKey: input.dateKey,
+          ...(input.id ? { _id: { $ne: new Types.ObjectId(input.id) } } : {}),
+        },
+        { $set: { data: input.data } },
+        { returnDocument: 'after' },
+      ).lean();
+      if (existing) return c.json(pluginRecordToDto(existing as unknown as LeanPluginRecord));
+    }
 
     const [exceeded, retractTombstone] = await Promise.all([
       pluginCapExceeded(userId, input.pluginId),

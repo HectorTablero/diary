@@ -176,6 +176,8 @@ export async function putPluginRecord(
 
   const record = newRecord(pluginId, scope, dateKey, data);
   await db.pluginRecords.add(record);
+  /* `upsert`: another device may have created this day's row since our last pull. The server then
+     merges into that row and sync.ts re-keys ours onto it, rather than the day ending up with two. */
   await enqueue('POST', PATH, {
     id: record.id,
     createdAt: record.createdAt,
@@ -183,6 +185,7 @@ export async function putPluginRecord(
     scope,
     dateKey,
     data,
+    upsert: true,
   });
   return record;
 }
@@ -218,6 +221,7 @@ export async function putPluginRecords(
         scope: row.scope,
         dateKey: row.dateKey,
         data: row.data,
+        upsert: true, // see putPluginRecord
       },
     });
   }

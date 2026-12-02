@@ -243,6 +243,10 @@ export const pluginRecordCreateSchema = z.object({
   scope: z.enum(['config', 'record']).default('record'),
   dateKey: pluginDateKeySchema.default(UNDATED_KEY),
   data: pluginDataSchema,
+  /* "This is the plugin's one row for `dateKey`" — set by putPluginRecord. The server folds the
+     write into the row that day already has, if another device created it first, and answers with
+     that row's id. Without it two offline devices each mint a row for the same day. */
+  upsert: z.boolean().optional(),
 });
 
 /* `pluginId` and `scope` are absent on purpose: they are the row's identity, not its contents, and

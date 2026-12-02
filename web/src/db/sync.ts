@@ -449,6 +449,11 @@ async function settle(
         await documentBasePushed(bodyWrite.id, bodyWrite.body, version);
       }
     }
+    if (op.method === 'POST' && op.path === '/plugin-records') {
+      const sent = (op.body as { id?: string } | undefined)?.id;
+      const kept = (outcome.response as { id?: unknown } | null)?.id;
+      if (sent && typeof kept === 'string' && kept !== sent) await adoptServerRecord(sent, kept);
+    }
     await db.outbox.delete(op.seq!);
     pushedThisPass++;
     return true;
@@ -610,6 +615,26 @@ function documentBodyWrite(op: OutboxOp): { id: string; body: string } | null {
   const body = (op.body as { body?: unknown } | undefined)?.body;
   if (typeof body !== 'string') return null;
   return { id: op.path.slice('/plugin-documents/'.length), body };
+}
+
+/**
+ * An upserted day row that the server merged into another device's row for the same day (see
+ * putPluginRecord): move the local copy and any queued ops onto the server's id.
+ *
+ * The local data is re-sent as a PATCH because ops on the old id that went up in the same batch
+ * have already 404'd, and the local row holds their result.
+ */
+async function adoptServerRecord(localId: string, serverId: string) {
+  const oldPath = `/plugin-records/${localId}`;
+  const newPath = `/plugin-records/${serverId}`;
+  await db.transaction('rw', db.pluginRecords, db.outbox, async () => {
+    const local = await db.pluginRecords.get(localId);
+    await db.pluginRecords.delete(localId);
+    await db.outbox.filter((queued) => queued.path === oldPath).modify({ path: newPath });
+    if (!local) return;
+    await db.pluginRecords.put({ ...local, id: serverId });
+    await db.outbox.add({ method: 'PATCH', path: newPath, body: { data: local.data } });
+  });
 }
 
 /** A conflicted local create is a phantom (never made it to the server): remove it. */
