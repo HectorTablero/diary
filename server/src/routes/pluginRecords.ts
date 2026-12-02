@@ -1,4 +1,5 @@
 import {
+  MAX_PLUGIN_DATA_BYTES,
   OBJECT_ID_REGEX,
   pluginRecordCreateSchema,
   pluginRecordUpdateSchema,
@@ -26,17 +27,69 @@ const oid = (value: string) => {
   return value;
 };
 
+/** `$set`/`$unset` for just the listed paths of `data` — see pluginDataFieldsSchema. */
+export function fieldUpdate(data: Record<string, unknown>, fields: readonly string[]) {
+  const $set: Record<string, unknown> = {};
+  const $unset: Record<string, ''> = {};
+  for (const field of fields) {
+    const value = field
+      .split('.')
+      .reduce<unknown>(
+        (at, key) =>
+          at && typeof at === 'object' ? (at as Record<string, unknown>)[key] : undefined,
+        data,
+      );
+    if (value === undefined) $unset[`data.${field}`] = '';
+    else $set[`data.${field}`] = value;
+  }
+  return { $set, $unset };
+}
+
+/**
+ * Write `data` into the row `filter` matches: whole, or only `fields` of it.
+ *
+ * A field write is checked against the stored row's size, because `data`'s own cap only bounds
+ * what one request sends — keys merged in over many requests would otherwise grow without end.
+ */
+async function writeData(
+  filter: Record<string, unknown>,
+  set: Record<string, unknown>,
+  data: Record<string, unknown> | undefined,
+  fields: readonly string[] | undefined,
+) {
+  const options = { returnDocument: 'after', runValidators: true } as const;
+  if (!data || !fields) {
+    return PluginRecord.findOneAndUpdate(
+      filter,
+      { $set: data ? { ...set, data } : set },
+      options,
+    ).lean();
+  }
+  const { $set, $unset } = fieldUpdate(data, fields);
+  const all = { ...set, ...$set };
+  const record = await PluginRecord.findOneAndUpdate(
+    { ...filter, $expr: { $lt: [{ $bsonSize: '$data' }, MAX_PLUGIN_DATA_BYTES] } },
+    {
+      ...(Object.keys(all).length ? { $set: all } : {}),
+      ...(Object.keys($unset).length ? { $unset } : {}),
+    },
+    options,
+  ).lean();
+  if (!record && (await PluginRecord.exists(filter))) throw badRequest('pluginRecord.too_large');
+  return record;
+}
+
 export const pluginRecordsRouter = new Hono<AppEnv>()
   .post('/', jsonValidator(pluginRecordCreateSchema), async (c) => {
     const userId = c.get('userId');
     const input = c.req.valid('json');
 
-    /* A day row another device already created: take this write into that row (last writer wins,
-       as a PATCH would) and hand back its id, so the client re-keys its local copy onto it. */
+    /* A day row another device already created: fold this write into that row — per field when the
+       client said which ones it changed — and hand back its id, so the client re-keys onto it. */
     if (input.upsert && input.scope === 'record' && input.dateKey !== UNDATED_KEY) {
       // ponytail: find-then-create, so two creates landing in the same instant can still both
       // insert. A unique index can't express "one per day" for only some plugins.
-      const existing = await PluginRecord.findOneAndUpdate(
+      const existing = await writeData(
         {
           userId,
           pluginId: input.pluginId,
@@ -44,9 +97,10 @@ export const pluginRecordsRouter = new Hono<AppEnv>()
           dateKey: input.dateKey,
           ...(input.id ? { _id: { $ne: new Types.ObjectId(input.id) } } : {}),
         },
-        { $set: { data: input.data } },
-        { returnDocument: 'after' },
-      ).lean();
+        {},
+        input.data,
+        input.fields,
+      );
       if (existing) return c.json(pluginRecordToDto(existing as unknown as LeanPluginRecord));
     }
 
@@ -95,15 +149,11 @@ export const pluginRecordsRouter = new Hono<AppEnv>()
   })
   .patch('/:id', jsonValidator(pluginRecordUpdateSchema), async (c) => {
     const userId = c.get('userId');
-    const input = c.req.valid('json');
-    /* $set with a whole replacement `data`, never a mutation of a hydrated document: Mongoose's
-       Mixed type has no change tracking, so an in-place edit needs markModified('data') and would
-       otherwise save nothing at all — silently, with a 200. */
-    const record = await PluginRecord.findOneAndUpdate(
-      { _id: oid(c.req.param('id')), userId },
-      { $set: input },
-      { returnDocument: 'after', runValidators: true },
-    ).lean();
+    const { data, fields, ...rest } = c.req.valid('json');
+    /* $set, never a mutation of a hydrated document: Mongoose's Mixed type has no change tracking,
+       so an in-place edit needs markModified('data') and would otherwise save nothing at all —
+       silently, with a 200. */
+    const record = await writeData({ _id: oid(c.req.param('id')), userId }, rest, data, fields);
     if (!record) throw notFound('pluginRecord.not_found');
     return c.json(pluginRecordToDto(record as unknown as LeanPluginRecord));
   })

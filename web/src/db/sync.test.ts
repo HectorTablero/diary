@@ -269,7 +269,13 @@ describe('pull: plugin records', () => {
     await db.outbox.add({
       method: 'POST',
       path: '/plugin-records',
-      body: { id: 'pr4', pluginId: 'habits', data: { values: { run: 1 } }, upsert: true },
+      body: {
+        id: 'pr4',
+        pluginId: 'habits',
+        data: { values: { run: 1 } },
+        upsert: true,
+        fields: ['values.run'],
+      },
     });
     apiCall.mockResolvedValueOnce(pluginRecordDto('pr9'));
     apiGet.mockResolvedValue(syncResponse({}));
@@ -279,7 +285,12 @@ describe('pull: plugin records', () => {
     expect(await db.pluginRecords.get('pr4')).toBeUndefined();
     expect((await db.pluginRecords.get('pr9'))?.data).toEqual({ values: { run: 2 } });
     // The newest local state follows it up, under the server's id.
-    expect(apiCall).toHaveBeenCalledWith('/plugin-records/pr9', expect.anything());
+    // Per field, so the other device's habits on that row are left alone.
+    const [, init] = apiCall.mock.calls.find(([path]) => path === '/plugin-records/pr9')!;
+    expect(JSON.parse((init as { body: string }).body)).toEqual({
+      data: { values: { run: 2 } },
+      fields: ['values.run'],
+    });
     expect(await db.outbox.count()).toBe(0);
   });
 

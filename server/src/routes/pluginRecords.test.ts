@@ -155,7 +155,7 @@ describe('POST /plugin-records', () => {
         _id: { $ne: objectId('mine') },
       },
       { $set: { data: { run: 1 } } },
-      { returnDocument: 'after' },
+      { returnDocument: 'after', runValidators: true },
     );
     expect(PluginRecord.create).not.toHaveBeenCalled();
   });
@@ -213,6 +213,57 @@ describe('POST /plugin-records', () => {
       expect(await res.json()).toEqual({ error: code });
       expect(PluginRecord.create).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('PATCH /plugin-records/:id with fields', () => {
+  it('touches only the listed paths, so another device’s habits on the same day survive', async () => {
+    PluginRecord.findOneAndUpdate.mockReturnValue(query(leanRecord()));
+
+    const res = await postJson(
+      app,
+      `/plugin-records/${RECORD_ID}`,
+      { data: { values: { run: 2 } }, fields: ['values.run', 'values.walk', 'ticks.run'] },
+      'PATCH',
+    );
+
+    expect(res.status).toBe(200);
+    expect(PluginRecord.findOneAndUpdate).toHaveBeenCalledWith(
+      {
+        _id: RECORD_ID,
+        userId: USER_ID,
+        $expr: { $lt: [{ $bsonSize: '$data' }, MAX_PLUGIN_DATA_BYTES] },
+      },
+      {
+        $set: { 'data.values.run': 2 },
+        $unset: { 'data.values.walk': '', 'data.ticks.run': '' },
+      },
+      { returnDocument: 'after', runValidators: true },
+    );
+  });
+
+  it('refuses to grow a row that is already at the size cap', async () => {
+    PluginRecord.exists.mockResolvedValue({ _id: objectId('pr1') });
+
+    const res = await postJson(
+      app,
+      `/plugin-records/${RECORD_ID}`,
+      { data: { values: { run: 2 } }, fields: ['values.run'] },
+      'PATCH',
+    );
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'pluginRecord.too_large' });
+  });
+
+  it.each([
+    [['values', 'values.run'], 'one path inside another'],
+    [['values.$where'], 'an operator'],
+  ])('rejects %j (%s)', async (fields) => {
+    const res = await postJson(app, `/plugin-records/${RECORD_ID}`, { data: {}, fields }, 'PATCH');
+
+    expect(res.status).toBe(400);
+    expect(PluginRecord.findOneAndUpdate).not.toHaveBeenCalled();
   });
 });
 

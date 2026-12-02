@@ -24,6 +24,7 @@ import {
   parseValues,
   sortHabits,
   valueData,
+  valueFields,
   type Habit,
   type HabitConfig,
 } from './model';
@@ -145,7 +146,13 @@ export function useHabitsDay(dateKey: string): HabitsDay {
   const [values, setValues] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
 
-  const pending = useRef<{ dateKey: string; values: Record<string, number> } | null>(null);
+  /** `changed`: the habits touched since the last write — only those are sent as changed fields,
+      so this write can't undo what another device recorded for other habits the same day. */
+  const pending = useRef<{
+    dateKey: string;
+    values: Record<string, number>;
+    changed: Set<string>;
+  } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const flush = useCallback(async () => {
@@ -156,7 +163,13 @@ export function useHabitsDay(dateKey: string): HabitsDay {
     const write = pending.current;
     pending.current = null;
     if (!write) return;
-    await putPluginRecord(PLUGIN_ID, 'record', write.dateKey, valueData(write.values));
+    await putPluginRecord(
+      PLUGIN_ID,
+      'record',
+      write.dateKey,
+      valueData(write.values),
+      valueFields(write.changed),
+    );
     /* Hung off the flush rather than off `setValue`, so the debounce covers this too: running down
        the checklist is one widget repaint at the end, not one per tap. Not awaited and never
        throwing — the home screen catching up a moment late is not worth delaying the write, and a
@@ -202,7 +215,10 @@ export function useHabitsDay(dateKey: string): HabitsDay {
         if (value > 0) next[habitId] = value;
         else delete next[habitId];
 
-        pending.current = { dateKey, values: next };
+        const changed =
+          pending.current?.dateKey === dateKey ? pending.current.changed : new Set<string>();
+        changed.add(habitId);
+        pending.current = { dateKey, values: next, changed };
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => void flush(), WRITE_DEBOUNCE_MS);
 

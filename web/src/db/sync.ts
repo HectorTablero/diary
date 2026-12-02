@@ -450,9 +450,11 @@ async function settle(
       }
     }
     if (op.method === 'POST' && op.path === '/plugin-records') {
-      const sent = (op.body as { id?: string } | undefined)?.id;
+      const sent = op.body as { id?: string; fields?: string[] } | undefined;
       const kept = (outcome.response as { id?: unknown } | null)?.id;
-      if (sent && typeof kept === 'string' && kept !== sent) await adoptServerRecord(sent, kept);
+      if (sent?.id && typeof kept === 'string' && kept !== sent.id) {
+        await adoptServerRecord(sent.id, kept, sent.fields);
+      }
     }
     await db.outbox.delete(op.seq!);
     pushedThisPass++;
@@ -622,18 +624,33 @@ function documentBodyWrite(op: OutboxOp): { id: string; body: string } | null {
  * putPluginRecord): move the local copy and any queued ops onto the server's id.
  *
  * The local data is re-sent as a PATCH because ops on the old id that went up in the same batch
- * have already 404'd, and the local row holds their result.
+ * have already 404'd, and the local row holds their result. It carries the union of every pending
+ * write's `fields`, so it merges rather than overwriting the other device's row — or no `fields`
+ * (a whole replace) if any of those writes was a whole replace itself.
  */
-async function adoptServerRecord(localId: string, serverId: string) {
+async function adoptServerRecord(
+  localId: string,
+  serverId: string,
+  postFields: string[] | undefined,
+) {
   const oldPath = `/plugin-records/${localId}`;
   const newPath = `/plugin-records/${serverId}`;
   await db.transaction('rw', db.pluginRecords, db.outbox, async () => {
     const local = await db.pluginRecords.get(localId);
     await db.pluginRecords.delete(localId);
-    await db.outbox.filter((queued) => queued.path === oldPath).modify({ path: newPath });
+    const queued = await db.outbox.filter((op) => op.path === oldPath).toArray();
+    await db.outbox.filter((op) => op.path === oldPath).modify({ path: newPath });
     if (!local) return;
     await db.pluginRecords.put({ ...local, id: serverId });
-    await db.outbox.add({ method: 'PATCH', path: newPath, body: { data: local.data } });
+
+    const writes = [
+      postFields,
+      ...queued
+        .filter((op) => op.method === 'PATCH')
+        .map((op) => (op.body as { fields?: string[] } | undefined)?.fields),
+    ];
+    const fields = writes.every(Boolean) ? [...new Set(writes.flat() as string[])] : undefined;
+    await db.outbox.add({ method: 'PATCH', path: newPath, body: { data: local.data, fields } });
   });
 }
 

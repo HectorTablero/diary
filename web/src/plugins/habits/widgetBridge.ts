@@ -22,6 +22,7 @@ import {
   scaleBounds,
   sortHabits,
   valueData,
+  valueFields,
   type Habit,
 } from './model';
 import { dateKeyWindow, streakBefore, STREAK_WINDOW_DAYS } from './streaks';
@@ -339,7 +340,13 @@ export async function drainWidgetOps(): Promise<boolean> {
         values[op.habitId] = next;
       }
 
-      await putPluginRecord(PLUGIN_ID, 'record', dateKey, valueData(values));
+      await putPluginRecord(
+        PLUGIN_ID,
+        'record',
+        dateKey,
+        valueData(values),
+        valueFields(entries.map(({ op }) => op.habitId)),
+      );
       // Only after the write lands. A crash before this replays the presses, which is the right
       // way round: a delta applied twice is visible and fixable, one dropped silently is not.
       for (const { key } of entries) await Preferences.remove({ key });

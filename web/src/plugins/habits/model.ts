@@ -443,6 +443,16 @@ export const valueData = (values: Record<string, number>) => ({
   values: Object.fromEntries(Object.entries(values).filter(([, value]) => value > 0)),
 });
 
+/**
+ * The paths a write touching these habits changed, for putPluginRecord's per-field merge — so a
+ * habit ticked on the phone and another ticked on the desktop the same day both survive.
+ *
+ * `ticks.<id>` too, cleared alongside: a legacy tick left on the server would otherwise bring back
+ * a habit this write just cleared (`parseValues` reads both).
+ */
+export const valueFields = (habitIds: Iterable<string>): string[] =>
+  [...new Set(habitIds)].flatMap((id) => [`values.${id}`, `ticks.${id}`]);
+
 export const isDone = (values: Record<string, number>, habitId: string): boolean =>
   (values[habitId] ?? 0) > 0;
 

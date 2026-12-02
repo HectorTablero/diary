@@ -152,6 +152,9 @@ export async function putPluginRecord(
   scope: PluginScope,
   dateKey: string,
   data: PluginData,
+  /** The paths in `data` this write changed. With them the server merges per path instead of
+      replacing the row, so another device's edits to other paths survive. */
+  fields?: string[],
 ): Promise<PluginRecordDto> {
   if (scope === 'record' && dateKey === UNDATED_KEY) {
     throw new Error(
@@ -170,7 +173,7 @@ export async function putPluginRecord(
   if (existing) {
     const updated = { ...existing, data, updatedAt: nowIso() };
     await db.pluginRecords.put(updated);
-    await enqueue('PATCH', `${PATH}/${existing.id}`, { data });
+    await enqueue('PATCH', `${PATH}/${existing.id}`, { data, fields });
     return updated;
   }
 
@@ -186,6 +189,7 @@ export async function putPluginRecord(
     dateKey,
     data,
     upsert: true,
+    fields,
   });
   return record;
 }

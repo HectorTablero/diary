@@ -236,6 +236,23 @@ function validatePluginData(data: unknown, ctx: z.RefinementCtx): void {
 
 export const pluginDataSchema = z.record(z.string(), z.unknown()).superRefine(validatePluginData);
 
+/**
+ * The paths inside `data` this write actually changed, e.g. `values.<habitId>`.
+ *
+ * When present the server touches only these paths in the stored row — `$set` where `data` has a
+ * value there, `$unset` where it doesn't — instead of replacing `data` whole. That is what lets
+ * two devices edit different habits on the same day without one write erasing the other's.
+ *
+ * No path may be a prefix of another: Mongo refuses to `$set` `a` and `a.b` in one update.
+ */
+export const pluginDataFieldsSchema = z
+  .array(z.string().regex(/^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/))
+  .max(200)
+  .refine(
+    (fields) => !fields.some((a) => fields.some((b) => b.startsWith(`${a}.`))),
+    'fields: no path may contain another',
+  );
+
 export const pluginRecordCreateSchema = z.object({
   id: objectIdSchema.optional(),
   createdAt: isoDateTimeSchema.optional(),
@@ -247,15 +264,20 @@ export const pluginRecordCreateSchema = z.object({
      write into the row that day already has, if another device created it first, and answers with
      that row's id. Without it two offline devices each mint a row for the same day. */
   upsert: z.boolean().optional(),
+  /** Only consulted when `upsert` lands on an existing row. See pluginDataFieldsSchema. */
+  fields: pluginDataFieldsSchema.optional(),
 });
 
 /* `pluginId` and `scope` are absent on purpose: they are the row's identity, not its contents, and
    a row that could change which plugin owns it would let one plugin's write land in another's
    query. Re-scoping means deleting and re-creating. */
-export const pluginRecordUpdateSchema = z.object({
-  dateKey: pluginDateKeySchema.optional(),
-  data: pluginDataSchema.optional(),
-});
+export const pluginRecordUpdateSchema = z
+  .object({
+    dateKey: pluginDateKeySchema.optional(),
+    data: pluginDataSchema.optional(),
+    fields: pluginDataFieldsSchema.optional(),
+  })
+  .refine((input) => !input.fields || input.data, 'fields: needs data to read the values from');
 
 // --- Plugin documents ---
 
