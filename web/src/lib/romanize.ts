@@ -13,6 +13,33 @@ import pinyin from 'tiny-pinyin';
  * with one), so a Japanese name written in kanji needs its reading added as an alias.
  */
 
+/*
+ * tiny-pinyin finds a syllable by where a character sorts between the first characters of each one,
+ * and a few of those have since moved in Unicode's order: 北 read as "bao", 了 as "lao", 那 as "mu".
+ * Each is put right only where it is wrong — an older browser still has the old order.
+ */
+pinyin.patchDict(({ UNIHANS, PINYINS, EXCEPTIONS }) => {
+  if (!pinyin.isSupported()) return;
+  // Syllables of one or two rare characters, not worth a boundary that can break its neighbours.
+  for (const syllable of ['CHUA', 'N']) {
+    const at = PINYINS.indexOf(syllable);
+    if (at === -1) continue;
+    PINYINS.splice(at, 1);
+    UNIHANS.splice(at, 1);
+  }
+  EXCEPTIONS['嗯'] = 'EN';
+  // Syllable, its first character now, and a character that reads wrong if the old one is in place.
+  const moved = [
+    ['BEI', '卑', '北', 'BEI'],
+    ['LE', '仂', '了', 'LE'],
+    ['LEI', '雷', '雷', 'LEI'],
+    ['QIE', '苆', '桥', 'QIAO'],
+  ];
+  for (const [syllable, first, sample, reading] of moved) {
+    if (pinyin.convertToPinyin(sample) !== reading) UNIHANS[PINYINS.indexOf(syllable)] = first;
+  }
+});
+
 const KANA =
   'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん' +
   'がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉゃゅょゔゎゐゑ';
@@ -76,7 +103,8 @@ export function romanize(text: string): string {
       .map((char) => (chinese && HAN.test(char) ? pinyin.convertToPinyin(char, '', true) : char))
       .join('');
     latin = kanaToRomaji(spelled).normalize('NFD').replace(/[̀-ͯ\s]/g, '').toLowerCase();
-    // ponytail: never evicted — it only ever holds names and aliases, which number in the hundreds.
+    // ponytail: never evicted — it only ever holds names, aliases, and the single characters the
+    // notebook's search asks for, so it tops out in the thousands.
     cache.set(text, latin);
   }
   return latin;

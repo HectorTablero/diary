@@ -43,7 +43,7 @@ import {
  * applies (`onSyncApplied`), so a thought written on the laptop appears on the phone without a
  * refresh. What is different here is what they are careful *not* to read — see the note on
  * `db/pluginDocuments.ts`. A body can be a quarter of a megabyte, so the tree is walked a level at a
- * time and the only two callers that load every document are the move picker and the export.
+ * time and the only callers that load every document are the move picker, the search and the export.
  */
 
 /** How long typing settles before a save. */
@@ -165,7 +165,7 @@ export async function deleteDocument(
   return { deletion, count: ids.size };
 }
 
-/** Every document, for the "move to…" picker — the one screen that has to see the whole tree. */
+/** Every document, for the "move to…" picker and the search — the dialogs that have to see them all. */
 export function useAllDocuments(): PluginDocumentDto[] {
   const [documents, setDocuments] = useState<PluginDocumentDto[]>([]);
   const load = useCallback(async () => {

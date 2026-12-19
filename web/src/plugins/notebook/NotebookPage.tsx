@@ -10,6 +10,7 @@ import {
   MoreHorizontal,
   NotebookPen,
   Pencil,
+  Search,
   SmilePlus,
   Trash2,
 } from 'lucide-react';
@@ -40,6 +41,7 @@ import { setDocumentIcon, useDocumentIcons } from './icons';
 import { documentLabel, ROOT_ID } from './model';
 import { MoveDialog } from './MoveDialog';
 import { documentPreview } from './preview';
+import { SearchDialog } from './SearchDialog';
 import { referencedDocumentIds } from './syntax';
 import { TitleField } from './TitleField';
 import { createDocument, deleteDocument, useDocumentLabels, useNotebookLevel } from './useNotebook';
@@ -85,6 +87,7 @@ export default function NotebookPage() {
     setDialog(kind);
   };
   const closeDialog = (open: boolean) => !open && setDialog(null);
+  const [searching, setSearching] = useState(false);
   const icons = useDocumentIcons();
   const currentIcon = current ? (icons.get(current.id) ?? null) : null;
   /** The document `onNew` just created, so its `TitleField` can mount already in edit mode. Cleared
@@ -196,6 +199,17 @@ export default function NotebookPage() {
             }
             actions={
               <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t('plugins.notebook.search')}
+                  // On a phone a document's title needs the room, so there it is in the ⋯ menu.
+                  className={cn(current && 'hidden sm:inline-flex')}
+                  onClick={() => setSearching(true)}
+                >
+                  <Search className="size-4" aria-hidden />
+                  <span className="hidden sm:inline">{t('common.search')}</span>
+                </Button>
                 {current && (
                   <Button
                     variant="ghost"
@@ -219,6 +233,7 @@ export default function NotebookPage() {
                 </Button>
                 {current && (
                   <DocumentMenu
+                    onSearch={() => setSearching(true)}
                     onFocus={() => setFocus(true)}
                     onHistory={() => openDialog('history', current)}
                     onMove={() => openDialog('move', current)}
@@ -333,6 +348,15 @@ export default function NotebookPage() {
         </section>
       )}
 
+      {searching && (
+        <SearchDialog
+          onOpenChange={setSearching}
+          onSelect={(id) => {
+            setSearching(false);
+            go(id);
+          }}
+        />
+      )}
       {target && dialog === 'history' && (
         <HistoryDialog documentId={target.id} title={targetLabel} open onOpenChange={closeDialog} />
       )}
@@ -417,11 +441,13 @@ function Breadcrumb({
  * smallest.
  */
 function DocumentMenu({
+  onSearch,
   onFocus,
   onHistory,
   onMove,
   onDelete,
 }: {
+  onSearch: () => void;
   onFocus: () => void;
   onHistory: () => void;
   onMove: () => void;
@@ -436,6 +462,10 @@ function DocumentMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem className="sm:hidden" onSelect={onSearch}>
+          <Search className="size-4" aria-hidden />
+          {t('common.search')}
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={onFocus}>
           <Maximize2 className="size-4" aria-hidden />
           {t('plugins.notebook.focus')}

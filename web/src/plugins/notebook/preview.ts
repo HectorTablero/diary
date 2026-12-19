@@ -84,6 +84,7 @@ export function plainText(
   max = Infinity,
 ): string {
   let out = '';
+  let spaced = true; // `out` ends in a space, or is empty: the next piece must not start with one
   for (const span of highlightSource(source, [])) {
     let piece: string;
     if (span.kind === 'document') piece = documentLabels.get(span.id!) ?? '';
@@ -92,7 +93,12 @@ export function plainText(
     // A dropped marker still separated two words: `a\n- b` is "a b", never "ab".
     else piece = /\s/.test(span.text) ? ' ' : '';
     // Collapsed as it goes, so the cutoff below measures what will actually be shown.
-    out = (out + piece).replace(/\s+/g, ' ').trimStart();
+    // Piece by piece, not over `out`, because search runs this over whole bodies.
+    piece = piece.replace(/\s+/g, ' ');
+    if (spaced) piece = piece.trimStart();
+    if (!piece) continue;
+    out += piece;
+    spaced = piece.endsWith(' ');
     if (out.length > max) break; // the rest could only be cut off below
   }
 

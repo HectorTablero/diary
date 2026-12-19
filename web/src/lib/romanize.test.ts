@@ -14,6 +14,14 @@ describe('romanize', () => {
     expect(romanize('Anna 王')).toBe('annawang');
   });
 
+  it('reads the characters whose place in Unicode order has moved', () => {
+    expect(romanize('北京')).toBe('beijing');
+    expect(romanize('了乐雷类')).toBe('leleleilei');
+    expect(romanize('那拿木')).toBe('nanamu');
+    expect(romanize('切且桥')).toBe('qieqieqiao');
+    expect(romanize('老包本出揣冷能你')).toBe('laobaobenchuchuailengnengni');
+  });
+
   it('leaves names with nothing to romanize alone', () => {
     expect(romanize('José')).toBe('');
   });

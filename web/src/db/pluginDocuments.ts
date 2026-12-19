@@ -53,8 +53,8 @@ export const getChildDocuments = async (
 /**
  * Every document this plugin owns — never its revisions.
  *
- * Two callers only: the "move to…" picker, which has to show the whole tree to be a picker at all,
- * and the export, which is writing all of it out anyway. Both are deliberate, user-initiated, and
+ * Three callers only: the "move to…" picker, which has to show the whole tree to be a picker at all,
+ * the search, which reads every body, and the export, which is writing all of it out anyway. All are deliberate, user-initiated, and
  * one-shot; nothing on a render path may call this.
  */
 export const getAllPluginDocuments = (pluginId: string): Promise<PluginDocumentDto[]> =>

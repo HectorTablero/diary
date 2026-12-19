@@ -250,6 +250,9 @@ Three decisions are worth knowing before touching it:
 - **`@mentions` work, `#tags` don't.** `@Ana` in a thought means what it means in an entry — matched
   by name through the app's own `lib/tokens`, resolved on read, rewritten by core on rename. `#` is
   left alone because it is a Markdown heading here, and the notebook has no tags.
+- **Search reads every document, on the device.** Titles count double, typos are forgiven, and
+  Chinese and Japanese match as written or by reading (`zhangwei`, `zhang wei`), starting at any
+  character. `search.ts` holds the ranking.
 
 Each revision stores two numbers, and the two surfaces ask different questions of them. The day card
 reports `+n −m` — both sides, because that is what happened to the document, and a day spent cutting
