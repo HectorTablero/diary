@@ -29,7 +29,9 @@ it('opens the best match with Enter, however deep it is', async () => {
   await user.keyboard('{Enter}');
 
   await waitFor(() => expect(router.state.location.search).toBe(`?doc=${nested.id}`));
-  expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  // With the document loaded, so this can't pass just by looking too early.
+  expect(await screen.findByDisplayValue('Food')).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
 it('says so when nothing matches', async () => {
