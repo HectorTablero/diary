@@ -1,0 +1,15 @@
+{
+  "name": "一日结语",
+  "description": "留一句话，为每一天收尾，可以打字，也可以口述。",
+  "title": "一日结语",
+  "placeholder": "写一句话，为这一天收尾…",
+  "addForgotten": "为这一天补上结语",
+  "record": "口述结语",
+  "nothingHeard": "录音中没有听到内容。",
+  "cutOff": "内容太长放不下，结尾部分已被截去。",
+  "saveFailed": "无法保存，请重试。",
+  "unlock": "解锁这一天",
+  "lock": "锁定这一天",
+  "dayLockedPast": "这一天已经过去，因此已锁定。轻点即可修改。",
+  "dayUnlockedHint": "已解锁，可以编辑。轻点可再次锁定这一天。"
+}

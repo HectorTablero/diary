@@ -1,10 +1,7 @@
-import { Mic, Square, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Spinner } from '@/components/common/Spinner';
-import { Button } from '@/components/ui/button';
 import { useVoiceToSuggestions } from '@/hooks/useVoiceToSuggestions';
-import { cn } from '@/lib/utils';
+import { RecorderButton } from './RecorderButton';
 import { SuggestionReviewDialog } from './SuggestionReviewDialog';
 import { TranscriptFailureDialog } from './TranscriptFailureDialog';
 
@@ -34,59 +31,15 @@ export function VoiceEntryButton({
     void start();
   };
 
-  if (phase !== 'idle') {
-    return (
-      <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" disabled>
-        <Spinner className="size-4" />
-      </Button>
-    );
-  }
-
-  if (recorder.recording) {
-    const seconds = Math.floor(recorder.elapsedMs / 1000);
-    const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
-    const ss = String(seconds % 60).padStart(2, '0');
-    return (
-      <div className="flex items-center gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-8 shrink-0 text-muted-foreground"
-          onClick={() => recorder.cancel()}
-          aria-label={t('ai.cancelRecording')}
-        >
-          <X className="size-4" />
-        </Button>
-        <span className="font-mono text-xs tabular-nums text-destructive">
-          {mm}:{ss}
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-8 shrink-0 animate-pulse text-destructive"
-          onClick={() => recorder.stop()}
-          aria-label={t('ai.stopRecording')}
-        >
-          <Square className="size-4 fill-current" />
-        </Button>
-      </div>
-    );
-  }
-
   return (
     <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className={cn('size-8 shrink-0 text-muted-foreground', disabled && 'opacity-50')}
-        onClick={startRecording}
-        aria-label={t('ai.record')}
-      >
-        <Mic className="size-4" />
-      </Button>
+      <RecorderButton
+        recorder={recorder}
+        busy={phase !== 'idle'}
+        onStart={startRecording}
+        label={t('ai.record')}
+        dimmed={disabled}
+      />
       <SuggestionReviewDialog
         open={suggestions !== null}
         entries={suggestions ?? []}

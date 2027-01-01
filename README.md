@@ -309,6 +309,22 @@ the month on screen, `expenses.md` in
 the export, and a tour. Deliberately **no** notifications — a nudge to log spending is a nudge to feel
 watched — and no Android widget.
 
+### Takeaway
+
+A thought to close the day: one text box per day, typed or spoken, and nothing else. It sits last on
+the day page.
+
+One row per day, `{ text }`, up to an entry's own length, saved as it is typed; clearing the box
+deletes the row. Two devices writing on the same day is last-write-wins for the whole text, which is
+the trade a sentence or two can afford and a notebook document can't. The mic is the composer's
+recorder without the step that turns a transcript into entries: the words land in the box as they
+were said, after whatever was already there. Move to another day while they are being transcribed and
+they are still saved to the day they were said on.
+
+Surfaces: the day card (always on today; a past day's text is locked until opened, and one with
+nothing written gets a quiet button that opens the box unlocked; never on a future day) and a
+`Takeaway: …` line under each day in the Entries export, ticked by default.
+
 ## Security and privacy
 
 - **App lock** — an optional passcode (PBKDF2, device-local) in front of the diary, with the

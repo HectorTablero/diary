@@ -1,0 +1,15 @@
+{
+  "name": "Per chiudere la giornata",
+  "description": "Un pensiero per chiudere ogni giornata, scritto o dettato.",
+  "title": "Per chiudere la giornata",
+  "placeholder": "Un pensiero per chiudere la giornata…",
+  "addForgotten": "Aggiungi un pensiero per chiudere questa giornata",
+  "record": "Detta un pensiero",
+  "nothingHeard": "Non si è sentito nulla in quella registrazione.",
+  "cutOff": "Era troppo lungo per starci, quindi la fine è stata tagliata.",
+  "saveFailed": "Impossibile salvare. Riprova.",
+  "unlock": "Sblocca questo giorno",
+  "lock": "Blocca questo giorno",
+  "dayLockedPast": "Questo giorno è passato, quindi è bloccato. Tocca per fare modifiche.",
+  "dayUnlockedHint": "Sbloccato per la modifica. Tocca per bloccare di nuovo questo giorno."
+}

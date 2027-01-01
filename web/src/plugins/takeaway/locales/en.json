@@ -1,0 +1,15 @@
+{
+  "name": "Takeaway",
+  "description": "A thought to close each day, typed or spoken.",
+  "title": "Takeaway",
+  "placeholder": "A thought to close the day…",
+  "addForgotten": "Add a closing thought for this day",
+  "record": "Say a closing thought",
+  "nothingHeard": "Nothing was heard in that recording.",
+  "cutOff": "That was too long to fit, so the end was cut off.",
+  "saveFailed": "Couldn't save that. Please try again.",
+  "unlock": "Unlock this day",
+  "lock": "Lock this day",
+  "dayLockedPast": "This day is in the past, so it's locked. Tap to make changes.",
+  "dayUnlockedHint": "Unlocked for editing. Tap to lock this day again."
+}

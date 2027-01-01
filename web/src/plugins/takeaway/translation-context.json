@@ -1,0 +1,32 @@
+{
+  "plugin": "takeaway",
+  "about": "One text box per day for a thought to close the day with, typed or dictated. These strings are fetched only once the user enables the plugin, and are merged into the app's main bundle under the `plugins.takeaway.` prefix — a key written here as \"title\" is referenced in code as plugins.takeaway.title.",
+  "tone": "Same as the main app: plain, calm, second person, no exclamation marks. An open invitation, never homework: it doesn't have to be a lesson or a conclusion, and nothing should imply that a day without one was wasted.",
+  "namespaces": {
+    "takeaway": {
+      "where": "The last card on the diary's day page — always on today, on a past day only if something was written then (otherwise a single small \"add a closing thought for this day\" button), never on a future day; a line under each day in the Entries export; and its name and description in the Plugins list in Settings.",
+      "keys": {
+        "name": "The plugin's name in the Plugins list in Settings. English says \"Takeaway\", but the idea to translate is a thought to close the day with — not what one learned or \"takes home\" from it, not a summary, and not food.",
+        "description": "One line under the name in the Plugins list, explaining what enabling it does.",
+        "title": "Heading of the day card, and the label before the text in the Markdown export, where a colon follows it. Usually identical to `name`.",
+        "placeholder": "Placeholder of the text box: what goes in it. Used on today and on past days alike, so it says \"the day\" rather than \"today\".",
+        "addForgotten": "A small, quiet button shown on a past day with nothing written, in place of the card. Pressing it opens the box, unlocked. Should not sound like a reminder or a reproach.",
+        "record": "Accessible name of the microphone button beside the box, which adds what is said to the text.",
+        "nothingHeard": "Error toast when a recording came back with no words in it.",
+        "cutOff": "Error toast when a dictated text was longer than the box allows and its end was dropped.",
+        "saveFailed": "Error toast when a write fails.",
+        "unlock": "Accessible name of the padlock on a past day's card while locked. An action.",
+        "lock": "The same button once unlocked, offering to lock it again.",
+        "dayLockedPast": "Tooltip on the padlock while locked: why editing is blocked and what tapping does.",
+        "dayUnlockedHint": "Tooltip on the padlock once unlocked."
+      }
+    }
+  },
+  "languageNotes": {
+    "en": "Reference language; source strings are authored here.",
+    "es": "Tú, not usted, matching the rest of the app.",
+    "it": "Tu, not Lei, matching the rest of the app.",
+    "ja": "です・ます, matching the rest of the app.",
+    "zh": "Simplified Chinese, matching the rest of the app."
+  }
+}

@@ -1,6 +1,7 @@
 import {
   CircleCheckBig,
   Droplet,
+  Lightbulb,
   NotebookPen,
   Wallet,
   Waypoints,
@@ -127,9 +128,10 @@ export const PLUGINS: readonly PluginManifest[] = [
        declaring hues, leaving one to fall through to the default made habits' colour the only one
        that would change if the default were ever retuned for something else. */
     hue: { light: '124, 58, 237', dark: '196, 165, 255' },
-    /* The one export plugin on by default. What a habit log is *for* is reading it against the days
-       it describes — it answers "what was I doing that week", which is the same question the entries
-       beside it answer. The other two are records kept for their own sake, and get asked for. */
+    /* On by default, like the takeaway and unlike the other export plugins. What a habit log is
+       *for* is reading it against the days it describes — it answers "what was I doing that week",
+       which is the same question the entries beside it answer. The period tracker and expenses are
+       records kept for their own sake, and get asked for. */
     entriesExportDefault: true,
     load: () => import('./habits'),
   },
@@ -204,6 +206,17 @@ export const PLUGINS: readonly PluginManifest[] = [
     // `me` starts as the plugin's data says (exportOwn.defaultOptions); off until that answers.
     exportOptions: { me: false, notes: false, skipIsolated: true },
     load: () => import('./social-graph'),
+  },
+  {
+    id: 'takeaway',
+    icon: Lightbulb,
+    // One box per day and nothing else to look at, so no page, settings or calendar.
+    surfaces: ['day', 'export'],
+    // Last: it is the thought that closes the day.
+    dayOrder: 2,
+    // On: it is the user's own words about the day, which is what an Entries export is.
+    entriesExportDefault: true,
+    load: () => import('./takeaway'),
   },
 ];
 
