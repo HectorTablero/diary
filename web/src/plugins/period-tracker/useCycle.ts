@@ -36,9 +36,8 @@ const PLUGIN_ID = 'period-tracker';
 /**
  * How far back the day widget reads to build a prediction.
  *
- * Bounded, like habits' `STREAK_WINDOW_DAYS`, rather than reading every row ever written — but wider,
- * because a prediction wants up to six *cycles* of history and a cycle can span a couple of months,
- * where a streak only ever looks back at most 90 days. A bit over a year comfortably covers six
+ * Bounded rather than reading every row ever written: a prediction wants up to six *cycles* of
+ * history and a cycle can span a couple of months. A bit over a year comfortably covers six
  * cycles even for someone whose cycle runs long, and if it ever doesn't, `predictNext` just works
  * from fewer of them — never from stale ones, since this always ends at today.
  */

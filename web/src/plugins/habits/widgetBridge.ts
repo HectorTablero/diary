@@ -25,7 +25,7 @@ import {
   valueFields,
   type Habit,
 } from './model';
-import { dateKeyWindow, streakBefore, STREAK_WINDOW_DAYS } from './streaks';
+import { HISTORY_START, streakBefore } from './streaks';
 import { doneDaysOf, pendingTask } from './tasks';
 import { buildSnapshot, type WidgetSnapshot, type WidgetStrings } from './widgetSnapshot';
 
@@ -158,7 +158,7 @@ const metDays = (
 /**
  * Read today out of Dexie and restate it for the widget.
  *
- * Reads the same 90-day window `useHabitsDay` reads, for the same reason — a streak is the one
+ * Reads the same full history `useHabitsDay` reads, for the same reason — a streak is the one
  * thing on the card that cannot be answered from today's row alone — and it is one indexed scan of
  * small rows, run on resume rather than on a timer.
  *
@@ -170,10 +170,9 @@ const metDays = (
  */
 async function readSnapshot(): Promise<WidgetSnapshot> {
   const dateKey = todayKey();
-  const window = dateKeyWindow(dateKey, STREAK_WINDOW_DAYS);
   const [definitions, days] = await Promise.all([
     getUndatedRecords(PLUGIN_ID),
-    getDayRecords(PLUGIN_ID, window[0], dateKey),
+    getDayRecords(PLUGIN_ID, HISTORY_START, dateKey),
   ]);
 
   const habits = sortHabits(definitions.flatMap((row) => parseHabit(row) ?? []));

@@ -2,7 +2,6 @@ import { addDays } from 'date-fns';
 import { parseDateKey, toDateKey } from '@/lib/dates';
 import { habitAppliesOn, habitOrigin, isTask, scheduleAt, type Habit } from './model';
 import { occursOn } from './schedule';
-import { STREAK_WINDOW_DAYS } from './streaks';
 
 /**
  * A task that is still owed, and the day it was owed from.
@@ -33,10 +32,7 @@ import { STREAK_WINDOW_DAYS } from './streaks';
  *
  * ## How far back it looks
  *
- * `STREAK_WINDOW_DAYS`, and not by coincidence: it is the window the day page and the widget
- * already read, so this asks nothing of the database that was not fetched anyway. A task ignored
- * for longer than a quarter stops nagging, which is a bound worth having in its own right — the
- * alternative is a chore entered eighteen months ago quietly marking every day since as a miss.
+ * `TASK_CARRY_DAYS`. A task ignored for longer than a quarter stops nagging — the alternative is a chore entered eighteen months ago quietly marking every day since as a miss.
  */
 export interface TaskState {
   /** The day the oldest unanswered occurrence fell on. */
@@ -45,9 +41,8 @@ export interface TaskState {
   overdue: boolean;
 }
 
-/** How far back an unfinished task keeps being asked. Deliberately the day page's own read window;
-    see the note above. */
-export const TASK_CARRY_DAYS = STREAK_WINDOW_DAYS;
+/** How far back an unfinished task keeps being asked. See the note above. */
+export const TASK_CARRY_DAYS = 90;
 
 /**
  * The oldest occurrence of a task still owed on `dateKey`, or `undefined` if none is.

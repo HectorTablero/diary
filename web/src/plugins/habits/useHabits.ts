@@ -30,13 +30,7 @@ import {
 } from './model';
 import { doneDaysOf, pendingTask, type TaskState } from './tasks';
 import { todayKey } from '@/lib/dates';
-import {
-  currentStreak,
-  dateKeysBetween,
-  dateKeyWindow,
-  streakBefore,
-  STREAK_WINDOW_DAYS,
-} from './streaks';
+import { currentStreak, dateKeysBetween, HISTORY_START, streakBefore } from './streaks';
 import { refreshHabitsWidget } from './widgetBridge';
 
 const PLUGIN_ID = 'habits';
@@ -80,8 +74,8 @@ const definitionsOf = (rows: PluginRecordDto[]): Habit[] =>
  * count as a miss.
  *
  * A closure per habit rather than a set, because `habitOccursOn` is pure arithmetic on a date and
- * the walk asks about at most ninety of them; materialising a set per habit up front would compute
- * the ninety that a two-day streak never looks at.
+ * the walk stops at the first miss; materialising a set per habit up front would compute all the
+ * days that a two-day streak never looks at.
  */
 const scheduledOn = (habit: Habit) => (day: string) => habitOccursOn(habit, day);
 
@@ -178,10 +172,9 @@ export function useHabitsDay(dateKey: string): HabitsDay {
   }, []);
 
   const load = useCallback(async () => {
-    const window = dateKeyWindow(dateKey, STREAK_WINDOW_DAYS);
     const [definitions, days] = await Promise.all([
       getUndatedRecords(PLUGIN_ID),
-      getDayRecords(PLUGIN_ID, window[0], dateKey),
+      getDayRecords(PLUGIN_ID, HISTORY_START, dateKey),
     ]);
 
     setHabits(definitionsOf(definitions));

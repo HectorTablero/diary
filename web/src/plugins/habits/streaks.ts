@@ -1,10 +1,9 @@
 import { addDays } from 'date-fns';
 import { parseDateKey, toDateKey } from '@/lib/dates';
 
-/** How far back the day widget reads, and the bound on every walk below. Long enough that a
-    displayed streak is never truncated by the window rather than by a missed day — and if one ever
-    is, it is capped honestly at 90. */
-export const STREAK_WINDOW_DAYS = 90;
+/** The left edge of a streak's read: every dated row, since a streak can be as long as the diary.
+    A real date rather than `UNDATED_KEY`, so habit definitions stay out of the range. */
+export const HISTORY_START = '0001-01-01';
 
 /**
  * How many days in a row a habit has been done, counting back from a given day.
@@ -77,15 +76,15 @@ export function streakBefore(
   /** Which days this habit's question was actually put on. Days it says no to are stepped over —
       see "A day that was never asked about breaks nothing" above. */
   scheduledOn: (dateKey: string) => boolean = () => true,
-  /** How far back to walk. Bounded rather than open-ended now that days can be skipped: a monthly
-      habit's walk would otherwise run to the beginning of time looking for the next occurrence.
-      The default is the window the callers read, so a streak is never longer than its evidence. */
-  limit = STREAK_WINDOW_DAYS,
 ): number {
+  /* The walk ends at the first met day: nothing older can add to the streak, and skipped days would
+     otherwise let it run to the beginning of time. */
+  let earliest = from;
+  for (const day of met) if (day < earliest) earliest = day;
+
   let cursor = addDays(parseDateKey(from), -1);
   let streak = 0;
-  for (let step = 0; step < limit; step++) {
-    const day = toDateKey(cursor);
+  for (let day = toDateKey(cursor); day >= earliest; day = toDateKey(cursor)) {
     if (scheduledOn(day)) {
       if (!met.has(day)) break;
       streak++;
@@ -95,13 +94,7 @@ export function streakBefore(
   return streak;
 }
 
-/**
- * The date keys, oldest first, for a window of `days` ending at `from`.
- *
- * The widget's read window: streaks only need as far back as the streak runs, but a query has to
- * ask for something bounded. A quarter is far more than any streak the card displays and still a
- * trivial range scan.
- */
+/** The date keys, oldest first, for a window of `days` ending at `from`. */
 export function dateKeyWindow(from: string, days: number): string[] {
   const end = parseDateKey(from);
   const keys: string[] = [];

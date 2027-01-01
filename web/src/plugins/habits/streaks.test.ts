@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  currentStreak,
-  dateKeysBetween,
-  dateKeyWindow,
-  streakBefore,
-  STREAK_WINDOW_DAYS,
-} from './streaks';
+import { currentStreak, dateKeysBetween, dateKeyWindow, streakBefore } from './streaks';
 
 /* Date arithmetic, which is where this feature's bugs would live and where none of them would be
    visible: a streak that is silently one short reads as a user's own misremembering. */
@@ -182,12 +176,14 @@ describe('streakBefore — a habit that is not asked every day', () => {
 
   it('terminates on a schedule with no earlier occurrence at all', () => {
     // A one-off task: nothing before it is ever scheduled, so the walk has nothing to count and
-    // must stop at the window rather than running to the beginning of time.
+    // must stop at the first met day rather than running to the beginning of time.
     expect(streakBefore(on(), '2026-09-17', () => false)).toBe(0);
+    expect(streakBefore(on('2026-09-01'), '2026-09-17', () => false)).toBe(0);
   });
 
-  it('never counts further back than the window it was read from', () => {
+  it('counts a streak of any length', () => {
     const everyDay = new Set(dateKeyWindow('2026-09-17', 400));
-    expect(streakBefore(everyDay, '2026-09-17')).toBe(STREAK_WINDOW_DAYS);
+    expect(streakBefore(everyDay, '2026-09-17')).toBe(399);
+    expect(currentStreak(everyDay, '2026-09-17')).toBe(400);
   });
 });
