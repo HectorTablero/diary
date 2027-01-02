@@ -70,7 +70,7 @@ function TakeawayDay({ dateKey }: { dateKey: string }) {
         {locked ? (
           <p className="mt-2 text-sm break-words whitespace-pre-wrap">{text}</p>
         ) : (
-          <div className="mt-3 flex items-end gap-1">
+          <div className="mt-3 flex items-end gap-3.5">
             <Textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -82,7 +82,12 @@ function TakeawayDay({ dateKey }: { dateKey: string }) {
               // On a past day the box only exists because it was just asked for.
               autoFocus={isPast}
             />
-            <VoiceTextButton onText={addSpoken} />
+            {/* As tall as the box is with one line in it, so the mic centres on that line and stays by
+                the last one as the box grows. The margin centres it under the padlock, which is a
+                smaller button; the gap matches what that leaves between the mic and the card's edge. */}
+            <div className="-mr-0.5 flex h-10.5 shrink-0 items-center empty:hidden md:h-9.5">
+              <VoiceTextButton onText={addSpoken} />
+            </div>
           </div>
         )}
       </section>
